@@ -18,11 +18,11 @@ class Services:
         elif [piece.position,(new_i,new_j)] not in self.get_moves_for_piece(piece,board):
             raise NotALegalMove("Not a legal move!")
 
-        if not piece.is_king and piece.color == "w" and new_i==7:
+        if not piece.is_king and piece.color == "w" and new_i==0:
             piece.is_king = True
             piece.color = "W"
 
-        if not piece.is_king and piece.color == "b" and new_i==0:
+        if not piece.is_king and piece.color == "b" and new_i==7:
             piece.is_king = True
             piece.color = "B"
 

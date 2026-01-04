@@ -18,7 +18,8 @@ class UI:
                     if len(jumps) == 0:
                         self._turn = "b"
                     elif jump_occurred:
-                        print("At least one more jump available!")
+                        self._turn = "w"
+                        print("One more jump available!")
                 except NotALegalMove as e:
                     print(e)
                 except MandatoryJumpError as e:
