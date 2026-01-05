@@ -23,7 +23,8 @@ class Board:
                     else:
                         piece = Piece("w",False,(i,j))
                         self._board[i][j] = piece
-
+        self._board[4][1] = Piece("b",False,(4,1))
+        self._board[1][0] = "."
     @property
     def board(self):
         return self._board

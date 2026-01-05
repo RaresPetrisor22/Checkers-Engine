@@ -1,3 +1,5 @@
+import copy
+
 from domain.checkersObjects import Piece
 
 class NotALegalMove(Exception):
@@ -13,8 +15,13 @@ class Services:
     def move_piece(self, piece: Piece, new_i: int, new_j: int,board):
         jumps = self.get_all_jumps(piece.color,board)
         if len(jumps) > 0:
-            if [piece.position,(new_i, new_j)] not in jumps:
+            jump_performed = False
+            for jump in jumps:
+                if jump[0] == piece.position and jump[1] == (new_i, new_j):
+                    jump_performed = True
+            if not jump_performed:
                 raise MandatoryJumpError("You have a mandatory jump to perform!")
+
         elif [piece.position,(new_i,new_j)] not in self.get_moves_for_piece(piece,board):
             raise NotALegalMove("Not a legal move!")
 
@@ -53,7 +60,7 @@ class Services:
         return directions
 
 
-    def get_jumps_for_piece(self, pos,board):
+    def get_immediate_jumps(self, pos,board):
 
         jumps = []
         r, c = pos
@@ -73,11 +80,36 @@ class Services:
                         jumps.append([pos,end])
         return jumps
 
+    def get_jumps_for_piece(self, piece,board):
+        jumps = []
+        self.find_jump_paths(board, piece, current_path=[], all_paths=jumps)
+        return jumps
+
+    def find_jump_paths(self, board, piece, current_path, all_paths):
+        potential_jumps = self.get_immediate_jumps(piece.position,board)
+        current_path.append(piece.position)
+
+        if len(potential_jumps) == 0 and len(current_path) > 1:
+            if current_path:
+                all_paths.append(current_path)
+            return
+
+        for jump in potential_jumps:
+            temp_board = copy.deepcopy(board)
+            i,j = jump[0]
+            i_new, j_new = jump[1]
+            piece = self.get_piece(i,j,temp_board)
+            temp_board.move(piece,i_new,j_new)
+
+
+            moved_piece = self.get_piece(i_new,j_new,temp_board)
+            self.find_jump_paths(temp_board, moved_piece, current_path, all_paths)
+
     def get_all_jumps(self,color,board):
         all_jumps = []
         pieces = self.get_all_pieces(color,board)
         for piece in pieces:
-            jumps = self.get_jumps_for_piece(piece.position,board)
+            jumps = self.get_jumps_for_piece(piece,board)
             if len(jumps) > 0:
                 all_jumps.extend(jumps)
         return all_jumps

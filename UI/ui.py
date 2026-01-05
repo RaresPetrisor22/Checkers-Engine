@@ -14,7 +14,10 @@ class UI:
             if self._turn == "w":
                 try:
                     i,j, jump_occurred = self.players_turn()
-                    jumps = self._services.get_jumps_for_piece((i,j), self._services.board)
+
+                    piece = self._services.get_piece(i,j,self._services.board)
+                    jumps = self._services.get_jumps_for_piece(piece, self._services.board)
+
                     if len(jumps) == 0:
                         self._turn = "b"
                     elif jump_occurred:
@@ -36,8 +39,9 @@ class UI:
         i, j = map(int, source_pos.split(","))
         piece = self._services.get_piece(i, j, self._services.board)
         i_new, j_new = map(int, dest_pos.split(","))
+
         jump_occurred = False
-        jumps = self._services.get_jumps_for_piece((i, j), self._services.board)
+        jumps = self._services.get_jumps_for_piece(piece, self._services.board)
         self._services.move_piece(piece, i_new, j_new, self._services.board)
         if len(jumps) > 0:
             jump_occurred = True
