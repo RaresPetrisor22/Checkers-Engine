@@ -23,8 +23,7 @@ class Board:
                     else:
                         piece = Piece("w",False,(i,j))
                         self._board[i][j] = piece
-        self._board[4][1] = Piece("b",False,(4,1))
-        self._board[1][0] = "."
+
     @property
     def board(self):
         return self._board
@@ -48,6 +47,14 @@ class Board:
             mid_piece_i = (new_i + old_i) // 2
             mid_piece_j = (new_j + old_j) // 2
             self.board[mid_piece_i][mid_piece_j] = "."
+
+        if not piece.is_king and piece.color == "w" and new_i==0:
+            piece.is_king = True
+            piece.color = "W"
+
+        if not piece.is_king and piece.color == "b" and new_i==7:
+            piece.is_king = True
+            piece.color = "B"
 
     def is_empty(self,i,j):
         return self._board[i][j]=="."

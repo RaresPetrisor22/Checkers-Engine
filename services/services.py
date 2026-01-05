@@ -1,4 +1,5 @@
 import copy
+from importlib import invalidate_caches
 
 from domain.checkersObjects import Piece
 
@@ -7,6 +8,14 @@ class NotALegalMove(Exception):
 
 class MandatoryJumpError(Exception):
     pass
+
+class InvalidInputError(Exception):
+    pass
+
+
+class InvalidCoordinatesError(Exception):
+    pass
+
 
 class Services:
     def __init__(self, board):
@@ -25,18 +34,28 @@ class Services:
         elif [piece.position,(new_i,new_j)] not in self.get_moves_for_piece(piece,board):
             raise NotALegalMove("Not a legal move!")
 
-        if not piece.is_king and piece.color == "w" and new_i==0:
-            piece.is_king = True
-            piece.color = "W"
-
-        if not piece.is_king and piece.color == "b" and new_i==7:
-            piece.is_king = True
-            piece.color = "B"
-
         board.move(piece,new_i,new_j)
 
     def get_piece(self,i,j,board):
         return board.board[i][j]
+
+    def is_valid_input(self,s):
+        if len(s) != 3:
+            raise InvalidInputError("Invalid input!")
+
+        if not s[0].isdigit() or not s[2].isdigit() or s[1] != ",":
+            raise InvalidInputError("Invalid input!")
+
+        i,j = map(int,s.split(","))
+        if i<0 or i>7 or j<0 or j>7:
+            raise InvalidCoordinatesError("Index out of range!")
+
+    def is_valid_piece_coords(self,i,j):
+        cell = self.get_piece(i, j, self.board)
+        if type(cell) != Piece or cell.color.lower() != "w":
+            raise InvalidCoordinatesError("You must choose a valid piece!")
+
+
 
     def get_all_pieces(self,color,board):
         pieces = []
@@ -160,13 +179,13 @@ class Services:
         white_pieces = self.get_all_pieces("w", board)
 
         if len(black_pieces) == 0 or (len(moves_for_black) == 0 and len(moves_for_white) > 0):
-            return "White Won!!!"
+            return "You Won!!!"
         elif len(white_pieces) == 0 or (len(moves_for_white) == 0 and len(moves_for_black) > 0):
-            return "Black Won!!!"
+            return "You Lost!!!"
         elif len(moves_for_black) == 0 and len(moves_for_white) == 0:
             return "It's a draw"
         else:
-            return None
+            return False
 
 
 

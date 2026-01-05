@@ -1,4 +1,4 @@
-from services.services import NotALegalMove, MandatoryJumpError
+from services.services import NotALegalMove, MandatoryJumpError, InvalidCoordinatesError, InvalidInputError
 
 
 class UI:
@@ -10,6 +10,14 @@ class UI:
     def run(self):
         while True:
             print(self._services.board)
+            game_over = self._services.is_game_over(self._services.board)
+            if game_over:
+                print("""
+                ╔════════════════╗
+                ║   GAME  OVER   ║
+                ╚════════════════╝
+                """)
+                print(game_over)
 
             if self._turn == "w":
                 try:
@@ -27,21 +35,32 @@ class UI:
                     print(e)
                 except MandatoryJumpError as e:
                     print(e)
+                except InvalidInputError as e:
+                    print(e)
+                except InvalidCoordinatesError as e:
+                    print(e)
             else:
                 self.ai_turn()
 
 
 
     def players_turn(self):
-        source_pos = input("Coords of piece you want to move (seperated by comma): ")
-        dest_pos = input("Where to move piece: ")
+        source_pos = input("Coords of piece you want to move (seperated by comma): ").strip().replace(" ","")
+        dest_pos = input("Where to move piece: ").strip().replace(" ","")
+
+        self._services.is_valid_input(source_pos)
+        self._services.is_valid_input(dest_pos)
 
         i, j = map(int, source_pos.split(","))
+        self._services.is_valid_piece_coords(i,j)
+
+
         piece = self._services.get_piece(i, j, self._services.board)
         i_new, j_new = map(int, dest_pos.split(","))
 
         jump_occurred = False
-        jumps = self._services.get_jumps_for_piece(piece, self._services.board)
+        # jumps = self._services.get_jumps_for_piece(piece, self._services.board)
+        jumps = []
         self._services.move_piece(piece, i_new, j_new, self._services.board)
         if len(jumps) > 0:
             jump_occurred = True

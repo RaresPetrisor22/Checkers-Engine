@@ -17,11 +17,14 @@ class AiOpponent:
             max_eval = -math.inf
             best_move = None
             for move in self._services.get_all_legal_moves(self._color,board_copy):
-                i_start,j_start = move[0]
-                i_end,j_end = move[1]
+                i_start, j_start = move[0]
                 simulation_board = copy.deepcopy(board_copy)
                 piece = self._services.get_piece(i_start,j_start,simulation_board)
-                self._services.move_piece(piece,i_end,j_end,simulation_board)
+
+                for coords in move[1:]:
+                    i_end, j_end = coords
+                    simulation_board.move(piece, i_end, j_end)
+                    piece = self._services.get_piece(i_end, j_end, simulation_board)
 
                 evaluation, _ = self.minimax_algorithm(simulation_board,depth-1,False)
 
@@ -33,12 +36,14 @@ class AiOpponent:
         else:
                 min_eval = math.inf
                 best_move = None
-                for move in  self._services.get_all_legal_moves(self._opponent_color,board_copy):
+                for move in self._services.get_all_legal_moves(self._opponent_color,board_copy):
                     i_start, j_start = move[0]
-                    i_end, j_end = move[1]
                     simulation_board = copy.deepcopy(board_copy)
                     piece = self._services.get_piece(i_start, j_start, simulation_board)
-                    self._services.move_piece(piece, i_end, j_end, simulation_board)
+                    for coords in move[1:]:
+                        i_end,j_end = coords
+                        simulation_board.move(piece, i_end, j_end)
+                        piece = self._services.get_piece(i_end,j_end,simulation_board)
 
                     evaluation, _ = self.minimax_algorithm(simulation_board, depth - 1, True)
 
@@ -68,7 +73,11 @@ class AiOpponent:
     def make_best_move(self,board,depth):
         _, best_move = self.minimax_algorithm(board, depth, True)
         i_start, j_start = best_move[0]
-        i_end, j_end = best_move[1]
         piece = self._services.get_piece(i_start, j_start, board)
-        self._services.move_piece(piece, i_end, j_end, board)
+
+        for coords in best_move[1:]:
+            i_end, j_end = coords
+            board.move(piece, i_end, j_end)
+            piece = self._services.get_piece(i_end, j_end, board)
+
         return i_start, j_start, i_end, j_end
