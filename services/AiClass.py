@@ -1,6 +1,9 @@
 import copy
 import math
 
+from domain.checkersObjects import Board
+
+
 class AiOpponent:
     def __init__(self,services,color,depth):
         self._services = services
@@ -8,7 +11,14 @@ class AiOpponent:
         self._opponent_color = "w" if color=="b" else "b"
         self.depth = depth
 
-    def minimax_algorithm(self,board_copy,depth,max_player):
+    def minimax_algorithm(self,board_copy: Board,depth : int, max_player: bool):
+        """
+        Minmax algorithm for determining best move
+        :param board_copy: Deepcopy of the board
+        :param depth: How deep should the AI go into the future
+        :param max_player: bool to switch between maximizing and minimizing player
+        :return: Best move and evaluation score
+        """
 
         if depth == 0 or self._services.is_game_over(board_copy):
             return self.evaluate_score(board_copy), None
@@ -52,8 +62,15 @@ class AiOpponent:
                         best_move = move
                 return min_eval, best_move
 
-    def evaluate_score(self,board):
-        pieces = self._services.get_all_pieces(self._color,board)
+    def evaluate_score(self,board: Board) -> float:
+        """
+        Evaluate score by taking into consideration the number of allay pieces left and the kings
+        :param board: Board
+        :return: Score evaluation of the board in favor of the computer
+        """
+        white_pieces = self._services.get_all_pieces("w",board)
+        black_pieces = self._services.get_all_pieces("b",board)
+        pieces = white_pieces + black_pieces
         white_men, black_men = 0, 0
         white_kings, black_kings = 0, 0
         for piece in pieces:
@@ -68,9 +85,15 @@ class AiOpponent:
                 else:
                     white_men += 1
 
-        return black_men-white_men + 3/2*(black_kings+white_kings)
+        return black_men-white_men + 3/2*(black_kings-white_kings)
 
     def make_best_move(self,board,depth):
+        """
+        Method that executes the best move chosen by the minimax algorithm
+        :param board: Board
+        :param depth: int
+        :return: Start and end coordinates of the best move
+        """
         _, best_move = self.minimax_algorithm(board, depth, True)
         i_start, j_start = best_move[0]
         piece = self._services.get_piece(i_start, j_start, board)

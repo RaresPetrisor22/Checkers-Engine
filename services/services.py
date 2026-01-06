@@ -1,6 +1,8 @@
 import copy
+from typing import List, Tuple, Dict
 
-from domain.checkersObjects import Piece
+from domain.checkersObjects import Piece, Board
+
 
 class NotALegalMove(Exception):
     pass
@@ -21,7 +23,16 @@ class Services:
         self.board = board
 
     def move_piece(self, piece: Piece, new_i: int, new_j: int,board):
-        jumps = self.get_all_jumps(piece.color,board)
+        """
+        Method that moves a piece on the board to specified coordinates
+        :param piece: Piece to be moved
+        :param new_i: New row coordinate
+        :param new_j: New column coordinate
+        :param board: Board
+        :raise NotALegalMove: Raise error with message "Not a legal move!" if move does not follow rules.
+        :raise MandatoryJumpError: Raise error with message "Mandatory Jump Error! if there is a jump and it is not performed"
+        """
+        jumps = self.get_all_jumps(piece.color.lower(),board)
         if len(jumps) > 0:
             jump_performed = False
             for jump in jumps:
@@ -38,7 +49,13 @@ class Services:
     def get_piece(self,i,j,board):
         return board.board[i][j]
 
-    def is_valid_input(self,s):
+    def is_valid_input(self,s: str):
+        """
+        Method that checks if user input is valid
+        :param s: user input
+        :raise InvalidInputError: Raise error with message "Invalid input!" if user input is invalid
+        :raise InvalidCoordinatesError: Raise error if user's coordinates are invalid
+        """
         if len(s) != 3:
             raise InvalidInputError("Invalid input!")
 
@@ -49,7 +66,13 @@ class Services:
         if i<0 or i>7 or j<0 or j>7:
             raise InvalidCoordinatesError("Index out of range!")
 
-    def is_valid_piece_coords(self,i,j):
+    def is_valid_piece_coords(self,i: int,j: int):
+        """
+        Checks if coordinates match player's piece
+        :param i: Row coordinate
+        :param j: Column coordinate
+        :raise InvalidCoordinatesError: Raise error if user's coordinates are invalid
+        """
         cell = self.get_piece(i, j, self.board)
         if type(cell) != Piece or cell.color.lower() != "w":
             raise InvalidCoordinatesError("You must choose a valid piece!")
@@ -61,11 +84,16 @@ class Services:
         for i in range(8):
             for j in range(8):
                 cell = self.get_piece(i,j,board)
-                if type(cell) is Piece and cell.color.lower() == color:
+                if type(cell) is Piece and cell.color.lower() == color.lower():
                     pieces.append(cell)
         return pieces
 
-    def get_directions(self,piece: Piece):
+    def get_directions(self,piece: Piece) -> List[int]:
+        """
+        Method that returns the directions to which a piece can move
+        :param piece: Piece
+        :return: directions in which a piece can move (up or down)
+        """
         directions = []
         if piece.color.lower() == "w":
             directions.append(-1)
@@ -78,8 +106,13 @@ class Services:
         return directions
 
 
-    def get_immediate_jumps(self, pos,board):
-
+    def get_immediate_jumps(self, pos: Tuple[int,int], board: Board) -> List[Tuple[int,int]]:
+        """
+        Method that gets the immediate jumps of a piece
+        :param pos: Row and column coordinates in a tuple
+        :param board: Board
+        :return: List of available jumps from piece
+        """
         jumps = []
         r, c = pos
         piece = self.get_piece(r,c,board)
@@ -94,7 +127,7 @@ class Services:
 
                 if board.is_on_board(*end) and board.is_empty(*end):
                     mid_piece = self.get_piece(*mid,board)
-                    if type(mid_piece) is Piece and mid_piece.color != piece.color:
+                    if type(mid_piece) is Piece and mid_piece.color.lower() != piece.color.lower():
                         jumps.append([pos,end])
         return jumps
 
@@ -103,7 +136,14 @@ class Services:
         self.find_jump_paths(board, piece, current_path=[], all_paths=jumps)
         return jumps
 
-    def find_jump_paths(self, board, piece, current_path, all_paths):
+    def find_jump_paths(self, board: Board, piece: Piece, current_path: List, all_paths: List[List[Tuple[int]]]):
+        """
+        Method that returns the path of available jumps from starting piece
+        :param board: Board
+        :param piece: Piece
+        :param current_path: Current path of jumps
+        :param all_paths: All possible paths
+        """
         potential_jumps = self.get_immediate_jumps(piece.position,board)
         current_path.append(piece.position)
 
@@ -133,7 +173,13 @@ class Services:
         return all_jumps
 
 
-    def get_moves_for_piece(self,piece: Piece,board):
+    def get_moves_for_piece(self,piece: Piece,board) -> List[List[Tuple[int]]]:
+        """
+        Method that gets normal moves for a piece
+        :param piece: Piece
+        :param board: Board
+        :return: All possible moves available for this piece
+        """
         moves = []
 
         directions = []
@@ -156,7 +202,13 @@ class Services:
 
         return moves
 
-    def get_all_legal_moves(self,color,board):
+    def get_all_legal_moves(self,color: str,board):
+        """
+        Method that gets all legal moves for a player
+        :param color: Players color
+        :param board: Board
+        :return: Only jumps if jumps available else all normal moves
+        """
 
         jumps = self.get_all_jumps(color,board)
 
@@ -170,7 +222,12 @@ class Services:
 
         return legal_moves
 
-    def is_game_over(self,board):
+    def is_game_over(self,board: Board):
+        """
+        Method that checks if a game is over and returns endgame message
+        :param board:
+        :return: Endgame message or False if game is not over
+        """
         black_pieces = self.get_all_pieces("b",board)
         moves_for_black = self.get_all_legal_moves("b",board)
 
@@ -185,6 +242,30 @@ class Services:
             return "It's a draw"
         else:
             return False
+
+    def load_settings(self,filepath: str) -> Dict:
+        """
+        Method that loads settings from a file
+        :param filepath: filepath
+        :return: Settings dictionary
+        """
+        settings = {}
+
+        with open(filepath, "r") as f:
+            for line in f:
+                if not line.strip() or line.strip().startswith("#"):
+                    continue
+
+                if "=" in line:
+                    key, value = line.split("=")
+
+                    key = key.strip()
+                    value = value.strip()
+
+                    value = value.strip('"')
+                    settings[key] = value
+
+        return settings
 
 
 

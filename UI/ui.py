@@ -18,6 +18,7 @@ class UI:
                 ╚════════════════╝
                 """)
                 print(game_over)
+                return
 
             if self._turn == "w":
                 try:
