@@ -85,7 +85,7 @@ class AiOpponent:
                 else:
                     white_men += 1
 
-        return black_men-white_men + 3/2*(black_kings-white_kings)
+        return black_men-white_men + 2*(black_kings-white_kings)
 
     def make_best_move(self,board,depth):
         """
