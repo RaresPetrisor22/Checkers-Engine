@@ -1,52 +1,120 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/jLC5Vav9)
-# :video_game: Assignment 11 - Let's play
-## Requirements
-- Use object oriented programming and layered architecture
-- All modules with the exception of the UI will have specifications and PyUnit test cases for the non-trivial methods
-- The program will be implemented as a human player vs. computer player game
-- The program must protect itself against the user’s invalid input
+# :video_game: Checkers Engine
 
-**NB!** We do not expect you to implement optimal play for the computer player. However, it should still employ a strategy when making its moves in order to attempt to win the game and provide an entertaining opponent for the human player. Minimally, the computer player should move to win the game whenever possible and should block the human player’s attempts at 1-move victory, whenever possible.
+A playable game of **Checkers (English draughts)** where a human faces off against a computer opponent driven by the **minimax algorithm**. The game can be played through a graphical interface built with **pygame** or through a text-based console interface, and the computer can be set to one of three difficulty levels.
 
-**deadline is week 13**
+> :mortar_board: This is a **first year university project**
 
-## GUI Bonus (0.2P)
-- In addition to the console-based user interface required, also implement a graphical user interface (GUI) for the program
-- To receive the bonus, both user interfaces (menu-based and graphical) must use the same program layers. You have to be able to start the application with either user interface
-## AI Bonus (0.2P)
-- Implement computer AI using a [minimax algorithm](https://en.wikipedia.org/wiki/Minimax). Computer play should be competitive against the human player
-- In the case where minimax cannot be applied (e.g. Battleship, which is not a [complete information](https://en.wikipedia.org/wiki/Complete_information) game), find a suitable alternative; talk to your lab professor about the bonus possibility in this case
-## Best-of-FP Bonus (0.2P)
-- This bonus will be awarded to the very best implementations. To receive it, you need to implement both the **GUI** and **AI** bonuses, follow all implementation requirements, and have your work be selected by the laboratory professor
-- These implementations will be part of a separate GitHub repository that we aim to make publicly accessible in order to feature some of our students' best work during this semester
+---
 
+## Features
 
-## Problem Statements
-### Battleship
-The game is described [here](https://en.wikipedia.org/wiki/Battleship_(game))
+- **Human vs. Computer** play on a standard 8x8 board.
+- **Minimax AI** with three difficulty levels (the deeper it searches, the stronger it plays).
+- **Two interchangeable interfaces** that share the exact same game logic:
+  - a polished **pygame GUI** with piece highlighting, move/capture/king/game-over sound effects, and background music;
+  - a **console UI** that renders the board as ASCII art.
+- **Full rules enforcement**: forced (mandatory) captures, multi-jump chains, king promotion, and king movement in both directions.
+- **Input validation** that protects the program against malformed or out-of-range user input.
+- **PyUnit test suite** covering the non-trivial domain, services, and AI methods.
+- **Configurable** at startup through a simple `settings.properties` file.
 
-### Checkers
-The game is described [here](https://en.wikipedia.org/wiki/Checkers)
+---
 
-### Connect Four
-The game is described [here](https://en.wikipedia.org/wiki/Connect_Four)
+## How it plays
 
-### Four-field kono
-The game is described [here](https://en.wikipedia.org/wiki/Four-field_kono)
+- The **human is White (`w`)** and moves first; the **computer is Black (`b`)**.
+- Captures are **mandatory**: if a jump is available, you must take it, and chained multi-jumps are followed to the end.
+- A man that reaches the far row is **promoted to a king** (shown with a gold centre in the GUI, and as an uppercase `W`/`B` in the console).
+- The game ends when a side has no pieces left or no legal moves; the result is reported as a win, a loss, or a draw.
 
-### Gomoku
-The game is described [here](https://en.wikipedia.org/wiki/Gomoku)
+In the GUI, click one of your pieces to highlight its legal destinations, then click a highlighted square to move.
 
-### Nine men's morris
-The game is described [here](https://en.wikipedia.org/wiki/Nine_men%27s_morris)
+---
 
-### Obstruction
-The game is described [here](http://www.papg.com/show?2XMX)
+## Architecture
 
-### Planes
-The game is described [here](https://ro.wikipedia.org/wiki/Avioane_(joc))
+The project is object oriented and follows a **layered architecture** with a clean separation of concerns:
 
-### Reversi (or Othello)
-The game is described [here](https://en.wikipedia.org/wiki/Reversi)
+```
+Checkers Engine/
+├── main.py                       # Entry point: loads settings and wires the layers together
+├── settings.properties           # User configuration (UI, difficulty, music)
+│
+├── domain/
+│   └── checkersObjects.py        # Board and Piece — board state, moves, promotion, rendering
+│
+├── services/
+│   ├── services.py               # Game rules: legal moves, jumps, validation, win detection
+│   └── AiClass.py                # AiOpponent — minimax search and board evaluation
+│
+├── UI/
+│   ├── ui.py                     # Console (text) user interface
+│   └── gui_pygame.py             # pygame graphical user interface
+│
+├── tests/
+│   └── test_services.py          # PyUnit tests for the domain, services, and AI
+│
+├── images/                       # Window icon
+└── sounds/                       # Move, capture, king, game-over effects and soundtrack
+```
 
+- **Domain layer** (`domain/`) holds the core data structures — the `Board` and the `Piece` — and knows how to apply a move, capture a jumped piece, and promote a king.
+- **Services layer** (`services/`) contains all the game logic: generating legal moves, computing single and chained jumps, validating user input, detecting the end of the game, and the `AiOpponent`.
+- **UI layer** (`UI/`) contains both front-ends. Each one talks only to the services layer, so the *same* engine drives both the console and the GUI.
 
+### The AI
+
+`AiOpponent` (in `services/AiClass.py`) uses the **minimax algorithm** to look ahead a fixed number of moves. Each leaf position is scored by `evaluate_score`, which compares the number of men and kings on each side (a king is worth more than a man). The maximizing player is the computer; the minimizing player is the human. The chosen difficulty maps directly to the **search depth**:
+
+| Difficulty | Search depth |
+|------------|:------------:|
+| `easy`     | 1            |
+| `medium`   | 3            |
+| `hard`     | 5            |
+
+---
+
+## Configuration
+
+Game options are read from `settings.properties` at startup:
+
+```properties
+ui = "gui"          # "console" or "gui"
+difficulty = "hard" # "easy", "medium", or "hard"
+music = "on"        # "on" or "off" (GUI only)
+```
+
+Edit this file to switch between the graphical and console interfaces, change the computer's strength, or toggle the background music.
+
+---
+
+## Getting started
+
+### Requirements
+
+- Python 3 (developed with Python 3.13)
+- [`pygame`](https://www.pygame.org/) — only needed for the graphical interface
+
+```bash
+pip install pygame
+```
+
+### Run the game
+
+```bash
+python main.py
+```
+
+The interface and difficulty are taken from `settings.properties`.
+
+### Run the tests
+
+```bash
+python -m unittest discover tests
+```
+
+---
+
+## License
+
+Created as a first year university assignment for educational purposes.
